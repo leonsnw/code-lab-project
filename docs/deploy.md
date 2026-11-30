@@ -53,6 +53,8 @@ Este guia sobe o Code Lab em um servidor Linux com Docker: API, frontend, juiz e
 
    O cookie de sessão usa `Secure` em produção: sem HTTPS, o login não se mantém.
 
+   O `compose.prod.yaml` define `TRUST_PROXY=1`: a API passa a usar o IP que o proxy repassa em `X-Forwarded-For`, e cada pessoa tem o seu limite de tentativas. Se a API ficar exposta sem proxy, defina `TRUST_PROXY=0`, para ninguém forjar o IP pelo cabeçalho.
+
 ## Atualização
 
 ```bash

@@ -50,6 +50,12 @@ export interface AppOptions {
   /** Endereço público usado nos links dos e-mails. */
   appUrl?: string;
   metrics?: Metrics;
+  /**
+   * Quantos proxies reversos (Caddy, nginx) ficam na frente da API. Com 0 (padrão) o IP é o da conexão;
+   * com 1, o IP vem do X-Forwarded-For escrito pelo proxy. Sem isso, atrás de um proxy todos os
+   * usuários pareceriam ter o mesmo IP e dividiriam o limite de tentativas de login.
+   */
+  trustProxy?: number;
 }
 
 export function createApp(
@@ -77,6 +83,10 @@ export function createApp(
   const adminStatisticsService = new AdminStatisticsService(store);
 
   app.disable("x-powered-by");
+  const trustProxy = options.trustProxy ?? parseTrustProxy(process.env.TRUST_PROXY);
+  if (trustProxy > 0) {
+    app.set("trust proxy", trustProxy);
+  }
   // Cabeçalhos de segurança (equivalente enxuto ao helmet, sem dependência nova).
   // O frontend não usa scripts inline; estilos inline vêm dos atributos style.
   app.use((_request, response, next) => {
@@ -194,6 +204,11 @@ function resolveJwtSecret(
     throw new Error("JWT_SECRET é obrigatório em ambiente de produção.");
   }
   return DEVELOPMENT_JWT_SECRET;
+}
+
+function parseTrustProxy(value: string | undefined): number {
+  const hops = Number(value);
+  return Number.isInteger(hops) && hops > 0 ? hops : 0;
 }
 
 function createOriginValidator(allowedOrigins: string[]) {
