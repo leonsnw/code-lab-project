@@ -22,8 +22,8 @@ describe("tela inicial", () => {
     });
     await home.render({ root: raiz(), session: semSessao });
     expect(raiz().textContent).toContain("Code Lab");
-    expect(raiz().textContent).toContain("1 trilhas, 2 desafios");
-    expect(raiz().textContent).toContain("Começar grátis");
+    expect(raiz().textContent).toContain("2 desafios em 1 trilha");
+    expect(raiz().textContent).toContain("Criar conta grátis");
     expect(raiz().textContent).toContain("Quem está na frente");
     expect(raiz().querySelector('a[href="#/u/u9"]').textContent).toBe("Ana Souza");
   });

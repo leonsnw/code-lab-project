@@ -22,6 +22,7 @@
 
 @import "tailwindcss/theme.css" layer(theme) prefix(tw);
 @import "./legacy.css" layer(components);
+@import "./landing.css" layer(components);
 @import "tailwindcss/utilities.css" layer(utilities) source("../public");
 
 /*
