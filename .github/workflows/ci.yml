@@ -78,4 +78,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Valida o compose de produção (variáveis obrigatórias e sintaxe YAML)
+        run: docker compose -f compose.prod.yaml config -q
+        env:
+          POSTGRES_PASSWORD: ci
+          JWT_SECRET: segredo-de-ci-com-pelo-menos-32-caracteres
+          WEB_ORIGIN: https://codelab.exemplo
       - run: docker build -t codelab:ci .

@@ -127,4 +127,51 @@ describe("configuração de seguranca HTTP", () => {
     await ana.post("/api/challenges/soma-de-dois-numeros/run").send({}).expect(429);
     await bruno.post("/api/challenges/soma-de-dois-numeros/run").send({}).expect(400);
   }, 30000);
+
+  const tentativasDeLogin = async (app: ReturnType<typeof createApp>, ip: string, quantidade: number) => {
+    let ultimo = 0;
+    for (let tentativa = 0; tentativa < quantidade; tentativa += 1) {
+      const resposta = await request(app)
+        .post("/api/auth/login")
+        .set("X-Forwarded-For", ip)
+        .send({ email: "inexistente@codelab.local", password: "123456" });
+      ultimo = resposta.status;
+    }
+    return ultimo;
+  };
+
+  it("atrás de um proxy (trustProxy), cada IP de origem tem o seu limite de login", async () => {
+    const app = createApp(new InMemoryStore(), {
+      jwtSecret: "segredo-de-proxy-confiavel-com-32-caracteres",
+      environment: "test",
+      trustProxy: 1
+    });
+
+    expect(await tentativasDeLogin(app, "203.0.113.10", 21)).toBe(429);
+    // Outra pessoa, pelo mesmo proxy, não é bloqueada junto.
+    expect(await tentativasDeLogin(app, "203.0.113.20", 1)).toBe(401);
+  }, 30000);
+
+  it("sem trustProxy, o X-Forwarded-For é ignorado: não dá para escapar do limite trocando o cabeçalho", async () => {
+    const app = createApp(new InMemoryStore(), {
+      jwtSecret: "segredo-sem-proxy-confiavel-com-32-caracteres",
+      environment: "test"
+    });
+
+    expect(await tentativasDeLogin(app, "203.0.113.10", 21)).toBe(429);
+    expect(await tentativasDeLogin(app, "203.0.113.20", 1)).toBe(429);
+  }, 30000);
+
+  it("lê TRUST_PROXY do ambiente", async () => {
+    process.env.TRUST_PROXY = "1";
+    try {
+      const app = createApp(new InMemoryStore(), {
+        jwtSecret: "segredo-de-proxy-no-ambiente-com-32-caracteres",
+        environment: "test"
+      });
+      expect(app.get("trust proxy")).toBe(1);
+    } finally {
+      delete process.env.TRUST_PROXY;
+    }
+  });
 });

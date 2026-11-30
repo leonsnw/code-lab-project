@@ -27,11 +27,16 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-codelab}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-codelab}?schema=public
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET com 32+ caracteres}
       NODE_ENV: production
-      WEB_ORIGIN: ${WEB_ORIGIN:?defina WEB_ORIGIN, ex.: https://codelab.suainstituicao.edu.br}
+      # A API só escuta em 127.0.0.1, atrás do proxy reverso (Caddy): 1 proxy confiável.
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      WEB_ORIGIN: "${WEB_ORIGIN:?defina WEB_ORIGIN, por exemplo https://codelab.suainstituicao.edu.br}"
       APP_URL: ${APP_URL:-${WEB_ORIGIN}}
       MAIL_WEBHOOK_URL: ${MAIL_WEBHOOK_URL:-}
       MAIL_WEBHOOK_TOKEN: ${MAIL_WEBHOOK_TOKEN:-}
       METRICS_TOKEN: ${METRICS_TOKEN:-}
+      # Senhas das contas de demonstração criadas pelo seed (vazio = senhas públicas do README).
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_STUDENT_PASSWORD: ${SEED_STUDENT_PASSWORD:-}
       JUDGE_CONCURRENCY: ${JUDGE_CONCURRENCY:-4}
       # Sistema de arquivos só leitura: npm e ferramentas escrevem em /tmp.
       HOME: /tmp
