@@ -1,0 +1,13 @@
+# Prometheus do CodeLab: coleta /metrics da API a cada 15 s.
+# O token fica em monitoring/metrics_token (fora do git; veja docs/deploy.md, seção Observabilidade).
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: codelab-api
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/metrics_token
+    static_configs:
+      - targets: ["api:3333"]

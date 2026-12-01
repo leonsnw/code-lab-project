@@ -102,6 +102,24 @@ O header `Authorization: Bearer $MAIL_WEBHOOK_TOKEN` vai junto quando definido. 
 
   Exemplo de alerta: `codelab_judge_waiting > 10` por 5 minutos indica que é hora de aumentar `JUDGE_CONCURRENCY` ou a máquina.
 
+### Prometheus e Grafana
+
+O `compose.monitoring.yaml` sobe o **Prometheus** (coleta `/metrics` a cada 15 s, retenção de 7 dias) e o **Grafana** com o painel provisionado "CodeLab: API e juiz": requisições por segundo, latência média e p95, fila do juiz, submissões por veredito e tempo de avaliação por linguagem. Ele usa a rede da stack de produção, então a stack principal precisa estar no ar.
+
+```bash
+# uma vez: token do Prometheus e senha do Grafana
+grep '^METRICS_TOKEN=' .env.production | cut -d= -f2- | tr -d '\n' > monitoring/metrics_token && chmod 644 monitoring/metrics_token
+echo "GRAFANA_ADMIN_PASSWORD=$(openssl rand -base64 18 | tr -d '/+=')" >> .env.production
+
+docker compose -f compose.monitoring.yaml --env-file .env.production up -d
+```
+
+Nada fica público: Prometheus (`127.0.0.1:9090`) e Grafana (`127.0.0.1:3000`) só escutam no próprio servidor. Acesse por túnel SSH e abra `http://localhost:3000` (usuário `admin`):
+
+```bash
+ssh -L 3000:127.0.0.1:3000 codelab@<VM>
+```
+
 ## Backup
 
 ```bash
