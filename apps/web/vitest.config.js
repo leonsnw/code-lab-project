@@ -11,7 +11,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["public/js/**/*.js"],
-      reporter: ["text-summary", "text"],
+      reporter: ["text-summary", "text", "lcov"],
       // Piso de cobertura: a CI falha se cair abaixo. Meta da disciplina: 25% no frontend.
       thresholds: { lines: 50, statements: 50 }
     }
