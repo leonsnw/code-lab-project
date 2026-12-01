@@ -55,7 +55,22 @@ Este guia sobe o Code Lab em um servidor Linux com Docker: API, frontend, juiz e
 
    O `compose.prod.yaml` define `TRUST_PROXY=1`: a API passa a usar o IP que o proxy repassa em `X-Forwarded-For`, e cada pessoa tem o seu limite de tentativas. Se a API ficar exposta sem proxy, defina `TRUST_PROXY=0`, para ninguém forjar o IP pelo cabeçalho.
 
-## Atualização
+## Atualização (CD pelo GitHub Actions)
+
+O deploy é feito **pelo pipeline**: quando um merge chega à `main` e os três jobs do CI passam (testes, integração com PostgreSQL e imagem), o job `deploy` entra na VM e atualiza a aplicação. Também dá para disparar à mão na aba Actions (*Run workflow*).
+
+Como funciona:
+
+- O job usa uma **chave SSH dedicada** (segredo `DEPLOY_SSH_KEY`), que na VM só consegue executar `~/deploy.sh` (`command=` no `authorized_keys`, sem terminal e sem encaminhamento de portas). Não é acesso livre por SSH.
+- `~/deploy.sh` (cópia de `scripts/deploy-producao.sh`) faz `git pull --ff-only`, `docker compose up -d --build` e espera a API ficar saudável. Se não ficar em 60 s, o job falha e mostra o log da API.
+- O job ainda confere `GET /health` pela internet. O histórico de deploys fica em *Deployments > producao* no GitHub.
+- Variáveis do repositório: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_URL`, `DEPLOY_KNOWN_HOSTS` (impressão digital da VM, para não aceitar um servidor falso).
+
+**Voltar para a versão anterior:** reverta o merge problemático (`git revert -m 1 <commit>`) e abra o pull request. Passando no CI, o pipeline publica a versão anterior. Em emergência, na VM: `git checkout <commit bom>` e `docker compose -f compose.prod.yaml --env-file .env.production up -d --build`.
+
+Primeira instalação da chave do pipeline (uma vez): gere `ssh-keygen -t ed25519`, cadastre a chave pública em `~/.ssh/authorized_keys` da VM com o prefixo `command="/home/codelab/deploy.sh",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding` e a privada como segredo `DEPLOY_SSH_KEY`.
+
+Atualização manual (se o pipeline estiver indisponível):
 
 ```bash
 git pull
