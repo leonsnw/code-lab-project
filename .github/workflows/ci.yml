@@ -85,3 +85,42 @@ jobs:
           JWT_SECRET: segredo-de-ci-com-pelo-menos-32-caracteres
           WEB_ORIGIN: https://codelab.exemplo
       - run: docker build -t codelab:ci .
+
+  sonar:
+    name: Análise estática (Sonar)
+    # Desligado por padrão: define-se a variável SONAR_ENABLED=true e o segredo SONAR_TOKEN (docs/qualidade.md).
+    if: ${{ vars.SONAR_ENABLED == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # o Sonar usa o histórico do git para atribuir autoria
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Ferramentas do juiz (bubblewrap, gcc, python3)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap gcc python3
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm ci
+      - run: npm run db:generate
+      - name: Cobertura em lcov (API e frontend)
+        run: |
+          npm run test:coverage -w apps/api
+          npm run test:coverage -w apps/web
+        env:
+          JUDGE_CONCURRENCY: 4
+      - name: Caminhos do lcov a partir da raiz
+        run: |
+          sed 's#^SF:#SF:apps/api/#' apps/api/coverage/lcov.info > apps/api/coverage/lcov.sonar.info
+          sed 's#^SF:#SF:apps/web/#' apps/web/coverage/lcov.info > apps/web/coverage/lcov.sonar.info
+      - uses: SonarSource/sonarqube-scan-action@v8
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL || 'https://sonarcloud.io' }}
+        with:
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
