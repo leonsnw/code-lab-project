@@ -34,7 +34,8 @@ O job `sonar` do `.github/workflows/ci.yml` só roda quando o repositório defin
 1. Importe o repositório em sonarcloud.io e copie o identificador da organização.
 2. Em *Settings > Secrets and variables > Actions*:
    - segredo `SONAR_TOKEN` (token do SonarCloud);
-   - variáveis `SONAR_ENABLED=true` e `SONAR_ORGANIZATION=<organização>`.
+   - variáveis `SONAR_ENABLED=true`, `SONAR_ORGANIZATION=<organização>` e `SONAR_PROJECT_KEY=<chave do projeto no SonarCloud>`.
+   - Em *Administration > Analysis Method* do projeto, desligue "Automatic Analysis" (a análise vem do pipeline).
 3. Com um servidor SonarQube próprio e acessível pela internet, defina também o segredo `SONAR_HOST_URL`.
 
 ## Leitura dos achados (análise de 30/11/2026)
