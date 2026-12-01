@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Execução manual (aba Actions > Run workflow): roda o pipeline inteiro, inclusive as integrações.
+  workflow_dispatch:
 
 jobs:
   testes:
@@ -85,6 +87,43 @@ jobs:
           JWT_SECRET: segredo-de-ci-com-pelo-menos-32-caracteres
           WEB_ORIGIN: https://codelab.exemplo
       - run: docker build -t codelab:ci .
+
+  deploy:
+    name: Deploy na VM (Azure)
+    # CD: só na main, depois de testes, integração e imagem verdes. Nunca em pull request.
+    needs: [testes, integracao, imagem]
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-producao
+      cancel-in-progress: false
+    environment:
+      name: producao
+      url: ${{ vars.DEPLOY_URL }}
+    steps:
+      - name: Prepara a chave SSH do pipeline
+        # A chave só consegue rodar o script de deploy da VM (authorized_keys com command=...).
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Deploy (git pull, docker compose up --build e espera da API saudável)
+        run: >
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
+          ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+      - name: Verifica a produção pela internet
+        run: |
+          for i in $(seq 1 15); do
+            if curl -fsS "${{ vars.DEPLOY_URL }}/health"; then echo; exit 0; fi
+            sleep 4
+          done
+          echo "A produção não respondeu em /health" >&2
+          exit 1
 
   sonar:
     name: Análise estática (Sonar)
