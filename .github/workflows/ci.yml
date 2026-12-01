@@ -86,6 +86,10 @@ jobs:
           POSTGRES_PASSWORD: ci
           JWT_SECRET: segredo-de-ci-com-pelo-menos-32-caracteres
           WEB_ORIGIN: https://codelab.exemplo
+      - name: Valida o compose de monitoramento
+        run: docker compose -f compose.monitoring.yaml config -q
+        env:
+          GRAFANA_ADMIN_PASSWORD: ci
       - run: docker build -t codelab:ci .
 
   deploy:
