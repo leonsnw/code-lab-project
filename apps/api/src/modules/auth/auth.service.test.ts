@@ -131,5 +131,21 @@ describe("AuthService", () => {
         statusCode: 401
       });
     });
+
+    it("compara com um hash descartável, gerado uma só vez, quando o e-mail não existe", async () => {
+      const { passwordHasher, service } = makeSubject();
+      vi.mocked(passwordHasher.hash).mockResolvedValue("hash-descartavel");
+
+      await expect(service.login({ email: "ninguem@email.com", password: "12345678" })).rejects.toMatchObject({
+        statusCode: 401
+      });
+      await expect(service.login({ email: "outro@email.com", password: "12345678" })).rejects.toMatchObject({
+        statusCode: 401
+      });
+
+      expect(passwordHasher.hash).toHaveBeenCalledTimes(1);
+      expect(passwordHasher.hash).toHaveBeenCalledWith(expect.any(String), 10);
+      expect(passwordHasher.compare).toHaveBeenCalledWith("12345678", "hash-descartavel");
+    });
   });
 });

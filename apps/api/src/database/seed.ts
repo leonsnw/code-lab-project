@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -9,6 +10,23 @@ export { createRandom, randomInt } from "./catalog/helpers.js";
 
 const studentId = "user-marina";
 let cachedCatalog: Catalog | null = null;
+
+/**
+ * Senhas das contas de demonstração em memória (testes e desenvolvimento sem banco). Os hashes
+ * são gerados na hora, nunca escritos no código: um hash no repositório é um segredo exposto.
+ * O custo 4 (o mínimo do bcrypt) basta, porque estas contas só existem na memória; o seed do
+ * PostgreSQL (seed-accounts.ts) usa o custo 10.
+ */
+const FIXTURE_BCRYPT_COST = 4;
+let fixtureHashes: { student: string; admin: string } | null = null;
+
+function demoPasswordHashes(): { student: string; admin: string } {
+  fixtureHashes ??= {
+    student: bcrypt.hashSync("123456", FIXTURE_BCRYPT_COST),
+    admin: bcrypt.hashSync("admin123", FIXTURE_BCRYPT_COST)
+  };
+  return fixtureHashes;
+}
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -69,14 +87,14 @@ export function buildSeedData(): {
       name: "Leonardo",
       email: "marina@codelab.local",
       role: "student",
-      passwordHash: "$2b$10$fH3DkQnuSlijgJH9aknS6.aP8l5.uolrmIvkHdjFk.55mx7l9Puri"
+      passwordHash: demoPasswordHashes().student
     },
     {
       id: adminId,
       name: "Professor Henrique",
       email: "admin@codelab.local",
       role: "admin",
-      passwordHash: "$2b$10$Xbta0b/UjXloCggKssF8YOZawYGElB3QRDJlxHDFQ/NqiFK4nwFae"
+      passwordHash: demoPasswordHashes().admin
     }
   ];
 

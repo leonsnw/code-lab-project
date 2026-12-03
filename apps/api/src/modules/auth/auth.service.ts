@@ -7,8 +7,6 @@ import type { PasswordHasher, TokenService } from "./auth.contracts.js";
 import { passwordVersion } from "./password-version.js";
 
 export const SALT_ROUNDS = 10;
-const DUMMY_PASSWORD_HASH =
-  "$2b$10$fH3DkQnuSlijgJH9aknS6.aP8l5.uolrmIvkHdjFk.55mx7l9Puri";
 
 /** Mínimo de 8 caracteres, sem exigir símbolos (recomendação atual do NIST). O limite de 72 é o do bcrypt. */
 export const MIN_PASSWORD_LENGTH = 8;
@@ -65,6 +63,19 @@ export class AuthService {
     private readonly tokenService: TokenService
   ) {}
 
+  private decoyHash?: Promise<string>;
+
+  /**
+   * Hash descartável de uma senha aleatória, gerado na primeira vez que for preciso (e-mail
+   * inexistente) e reaproveitado depois. O login compara a senha com ele para gastar o mesmo
+   * tempo que gastaria com um usuário real, sem revelar por tempo de resposta quais e-mails
+   * existem. Fica fora do código-fonte: um hash escrito no repositório seria um segredo exposto.
+   */
+  private decoyPasswordHash(): Promise<string> {
+    this.decoyHash ??= this.passwordHasher.hash(randomUUID(), SALT_ROUNDS);
+    return this.decoyHash;
+  }
+
   async register(input: unknown): Promise<AuthSession> {
     const data = parseOrThrow(registerSchema, input);
     const existingUser = await this.store.findUserCredentialsByEmail(data.email);
@@ -93,7 +104,7 @@ export class AuthService {
     const credentials = await this.store.findUserCredentialsByEmail(data.email);
     const matches = await this.passwordHasher.compare(
       data.password,
-      credentials?.passwordHash ?? DUMMY_PASSWORD_HASH
+      credentials?.passwordHash ?? (await this.decoyPasswordHash())
     );
     if (!credentials || !matches) {
       throw invalidCredentialsError();
