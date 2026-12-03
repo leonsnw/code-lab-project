@@ -1,0 +1,75 @@
+name: Monitoramento
+
+# Verificação de disponibilidade feita DE FORA da VM. Se a VM cair, o Prometheus e o Grafana
+# que rodam nela caem junto; este job continua rodando no GitHub e avisa.
+#  - a produção não responde: o job falha (o GitHub avisa por e-mail), abre um issue "incidente"
+#    e o mantém aberto;
+#  - a produção volta: o job fecha o issue sozinho, com um comentário de recuperação.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Endereço a verificar (vazio = produção). Use um endereço inválido para testar o alerta."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  saude:
+    name: Verifica a produção
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      URL: ${{ inputs.url || vars.DEPLOY_URL }}
+    steps:
+      - name: GET /health e página inicial (3 tentativas)
+        id: saude
+        run: |
+          set -u
+          for tentativa in 1 2 3; do
+            codigo=$(curl -s -o corpo.json -w '%{http_code}' --max-time 10 "$URL/health" || true)
+            if [ "$codigo" = "200" ] && grep -q '"status":"ok"' corpo.json; then
+              home=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$URL/" || true)
+              if [ "$home" = "200" ]; then
+                echo "Produção saudável: /health=200, / =200 (tentativa $tentativa)"
+                exit 0
+              fi
+              codigo="home=$home"
+            fi
+            echo "Tentativa $tentativa falhou (HTTP $codigo)"
+            [ "$tentativa" -lt 3 ] && sleep 15
+          done
+          echo "motivo=HTTP $codigo" >> "$GITHUB_OUTPUT"
+          exit 1
+
+      - name: Abre um incidente (se ainda não houver um aberto)
+        if: failure()
+        run: |
+          gh label create incidente --color B60205 --description "Produção fora do ar" --force --repo "$GITHUB_REPOSITORY"
+          abertos=$(gh issue list --repo "$GITHUB_REPOSITORY" --label incidente --state open --json number -q length)
+          if [ "$abertos" = "0" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --label incidente \
+              --title "Incidente: produção fora do ar" \
+              --body "A verificação de disponibilidade falhou em $(date -u +%FT%TZ).
+
+          - Endereço: $URL
+          - Resposta: ${{ steps.saude.outputs.motivo }}
+          - Execução: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+
+          Este issue fecha sozinho quando a produção voltar a responder."
+          else
+            echo "Já existe um incidente aberto."
+          fi
+
+      - name: Fecha o incidente quando a produção se recupera
+        if: success()
+        run: |
+          for numero in $(gh issue list --repo "$GITHUB_REPOSITORY" --label incidente --state open --json number -q '.[].number'); do
+            gh issue close "$numero" --repo "$GITHUB_REPOSITORY" --comment "Recuperado: a produção voltou a responder em $(date -u +%FT%TZ)."
+          done
