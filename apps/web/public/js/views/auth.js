@@ -9,6 +9,14 @@ const DEMO_ACCOUNTS = [
   { label: "Administrador", email: "admin@codelab.local", password: "admin123" }
 ];
 
+/**
+ * As contas de demonstração só aparecem no ambiente local. Em produção as senhas são outras, então
+ * os botões falhariam e ainda mostrariam o e-mail do administrador na primeira tela do visitante.
+ */
+export function isLocalHost(hostname = location.hostname) {
+  return ["localhost", "127.0.0.1", "::1", "[::1]"].includes(hostname);
+}
+
 export function render({ root, mode, query }) {
   const isLogin = mode === "login";
   const back = query.get("volta");
@@ -52,7 +60,7 @@ export function render({ root, mode, query }) {
             ? html`Não tem conta? <a href="#/cadastro">Cadastre-se</a>`
             : html`Já tem conta? <a href="#/entrar">Entrar</a>`}
         </p>
-        ${isLogin
+        ${isLogin && isLocalHost()
           ? html`<div class="demo-accounts">
               <p>Contas locais de demonstração</p>
               ${DEMO_ACCOUNTS.map(

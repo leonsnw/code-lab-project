@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { flush, mockApi, rankingRows, student, tracks, trackProgress } from "./helpers.js";
 import { refreshSession } from "../public/js/session.js";
 import * as home from "../public/js/views/home.js";
@@ -241,6 +241,28 @@ describe("entrar e criar conta", () => {
     document.querySelector('[data-demo="1"]').click();
     await flush();
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ email: "admin@codelab.local", password: "admin123" });
+  });
+
+  it("só reconhece o ambiente local como local", () => {
+    expect(auth.isLocalHost("localhost")).toBe(true);
+    expect(auth.isLocalHost("127.0.0.1")).toBe(true);
+    expect(auth.isLocalHost("[::1]")).toBe(true);
+    expect(auth.isLocalHost("codelab-17928a.northcentralus.cloudapp.azure.com")).toBe(false);
+    expect(auth.isLocalHost("localhost.exemplo.com")).toBe(false);
+    expect(auth.isLocalHost("")).toBe(false);
+  });
+
+  it("em produção não mostra as contas de demonstração nem o e-mail do administrador", () => {
+    mockApi({});
+    vi.stubGlobal("location", { hostname: "codelab-17928a.northcentralus.cloudapp.azure.com" });
+    try {
+      auth.render({ root: raiz(), mode: "login", query: query() });
+      expect(document.querySelector(".demo-accounts")).toBeNull();
+      expect(raiz().textContent).not.toContain("Contas locais de demonstração");
+      expect(raiz().textContent).not.toContain("admin@codelab.local");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("cadastro valida nome, tamanho da senha e confirmação", () => {
