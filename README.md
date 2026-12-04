@@ -203,6 +203,8 @@ O código é anterior ao Prettier, então os arquivos legados ainda não formata
 
 ## Documentação
 
+- [docs/rfc/RFC_CodeLab_VersaoFinal.pdf](docs/rfc/RFC_CodeLab_VersaoFinal.pdf): **RFC do projeto** (versão oficial entregue à disciplina): problema, requisitos, casos de uso, fluxos, diagrama C4, arquitetura e protótipos.
+- [Wiki do projeto](https://github.com/leonsnw/code-lab-project/wiki): arquitetura, requisitos, juiz, banco, CI/CD, segurança, qualidade e observabilidade.
 - [docs/deploy.md](docs/deploy.md): implantação, e-mail, métricas e backup.
 - [docs/seguranca-avaliacao.md](docs/seguranca-avaliacao.md): isolamento do juiz, ameaças e riscos residuais.
 - [docs/rfc-matriz-rastreabilidade.md](docs/rfc-matriz-rastreabilidade.md): requisitos do RFC, implementação e testes.
