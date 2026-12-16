@@ -113,7 +113,9 @@ export function languagePill(language) {
 
 // A descrição pode começar pelo enunciado original; o último parágrafo resume o desafio.
 export function challengeSummary(challenge) {
-  return String(challenge.description ?? "").split("\n").filter(Boolean).at(-1) ?? "";
+  const last = String(challenge.description ?? "").split("\n").filter(Boolean).at(-1) ?? "";
+  // Nas listas o resumo é texto corrido: tira a marcação do Markdown (**negrito**, `código`).
+  return last.replace(/\*\*/g, "").replace(/`/g, "");
 }
 
 export function difficultyPill(difficulty) {

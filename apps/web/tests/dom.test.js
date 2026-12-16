@@ -102,6 +102,12 @@ describe("componentes pequenos", () => {
     expect(challengeSummary({})).toBe("");
   });
 
+  it("challengeSummary tira a marcação crua do Markdown (negrito e crases)", () => {
+    expect(challengeSummary({ description: "Retorne `True` se o ano for **bissexto**." })).toBe(
+      "Retorne True se o ano for bissexto."
+    );
+  });
+
   it("pills traduzem dificuldade, status e linguagem e preservam valores desconhecidos", () => {
     expect(String(difficultyPill("easy"))).toContain("Fácil");
     expect(String(difficultyPill("insano"))).toContain("insano");
